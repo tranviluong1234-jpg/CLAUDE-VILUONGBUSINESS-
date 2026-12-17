@@ -1,0 +1,37 @@
+name: Build Vi Luong Business APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Accept SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build Debug APK (cai duoc ngay)
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Build Release APK (chua ky, can keystore de cai)
+        continue-on-error: true
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VI_LUONG_BUSINESS_debug_apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VI_LUONG_BUSINESS_release_apk_unsigned
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore
